@@ -59,6 +59,9 @@ Removed APIs and options
 * The legacy pipe object API was removed. Use the new pipe API instead.
 * ``bt_le_set_auto_conn``
 * ``CONFIG_BT_BUF_ACL_RX_COUNT``
+* ``ok`` enum value has now been removed completely from ``base.yaml`` binding ``status`` property in devicetree.
+* STM32 LPTIM clock source selection through Kconfig was removed. Device Tree must now be used instead.
+  Affected Kconfig symbols: ``CONFIG_STM32_LPTIM_CLOCK_LSI`` / ``CONFIG_STM32_LPTIM_CLOCK_LSI``
 
 Deprecated APIs and options
 ===========================
@@ -72,7 +75,14 @@ Deprecated APIs and options
 * :c:enum:`bt_hci_bus` was deprecated as it was not used. :c:macro:`BT_DT_HCI_BUS_GET` should be
   used instead.
 
+* :kconfig:option:`CONFIG_BT_AUTO_PHY_UPDATE` was deprecated and has been replaced with
+  role-specific (central vs peripheral) options that allow specifying exactly which PHY is
+  preferred for automatic updates.
+
 * :kconfig:option:`CONFIG_POSIX_READER_WRITER_LOCKS` is deprecated. Use :kconfig:option:`CONFIG_POSIX_RW_LOCKS` instead.
+
+* :c:func:`bt_ctlr_set_public_addr` is deprecated in favor of using
+  :c:struct:`bt_hci_cp_vs_write_bd_addr` for setting the public Bluetooth device address.
 
 New APIs and options
 ====================
@@ -121,12 +131,24 @@ New APIs and options
     * :c:struct:`bt_iso_broadcaster_info` now contains a ``big_handle`` and a ``bis_number`` field
     * :c:struct:`bt_iso_sync_receiver_info` now contains a ``big_handle`` and a ``bis_number`` field
     * :c:struct:`bt_le_ext_adv_info` now contains an ``sid`` field with the Advertising Set ID.
+    * :kconfig:option:`CONFIG_BT_AUTO_PHY_PERIPHERAL_NONE`
+    * :kconfig:option:`CONFIG_BT_AUTO_PHY_PERIPHERAL_1M`
+    * :kconfig:option:`CONFIG_BT_AUTO_PHY_PERIPHERAL_2M`
+    * :kconfig:option:`CONFIG_BT_AUTO_PHY_PERIPHERAL_CODED`
+    * :kconfig:option:`CONFIG_BT_AUTO_PHY_CENTRAL_NONE`
+    * :kconfig:option:`CONFIG_BT_AUTO_PHY_CENTRAL_1M`
+    * :kconfig:option:`CONFIG_BT_AUTO_PHY_CENTRAL_2M`
+    * :kconfig:option:`CONFIG_BT_AUTO_PHY_CENTRAL_CODED`
 
 * CPUFreq
 
   * Introduced experimental dynamic CPU frequency scaling subsystem
 
     * :kconfig:option:`CONFIG_CPU_FREQ`
+
+* Crypto
+
+  * :kconfig:option:`CONFIG_MBEDTLS_PSA_CRYPTO_BUILTIN_KEYS`
 
 * Display
 
@@ -159,6 +181,8 @@ New APIs and options
   * :kconfig:option:`CONFIG_LV_Z_VDB_ZEPHYR_REGION_NAME`
 
 * Logging:
+
+  * :kconfig:option:`CONFIG_LOG_BACKEND_SWO_SYNC_PACKETS`
 
   * Added options to skip timestamp and level in log backends.
 
@@ -212,6 +236,7 @@ New APIs and options
   * CoAP
 
     * :c:struct:`coap_client_response_data`
+    * :c:member:`coap_client_request.payload_cb`
 
   * Sockets
 
@@ -253,6 +278,11 @@ New APIs and options
       * :kconfig:option:`CONFIG_SHELL_MQTT_WORK_DELAY_MS`
       * :kconfig:option:`CONFIG_SHELL_MQTT_LISTEN_TIMEOUT_MS`
 
+* State Machine Framework
+
+  * :c:func:`smf_get_current_leaf_state`
+  * :c:func:`smf_get_current_executing_state`
+
 * Storage
 
     * :kconfig:option:`CONFIG_FILE_SYSTEM_SHELL_LS_SIZE`
@@ -264,6 +294,15 @@ New APIs and options
 * Task Watchdog
 
   * :kconfig:option:`CONFIG_TASK_WDT_DUMMY`
+
+* Toolchain
+
+  * :c:macro:`__deprecated_version`
+
+* Video
+
+  * :c:member:`video_format.size` field
+  * :c:func:`video_estimate_fmt_size`
 
 .. zephyr-keep-sorted-stop
 
@@ -329,6 +368,15 @@ Libraries / Subsystems
     via :kconfig:option:`CONFIG_LOG_RATELIMIT`. When rate limiting is disabled, the behavior can be controlled
     via :kconfig:option:`CONFIG_LOG_RATELIMIT_FALLBACK` to either log all messages or drop them completely.
     For more details, see :ref:`logging_ratelimited`.
+
+* Mbed TLS
+
+  * Kconfig :kconfig:option:`CONFIG_PSA_CRYPTO` is added to simplify the enablement of a PSA
+    Crypto API provider. This is TF-M if :kconfig:option:`CONFIG_BUILD_WITH_TFM` is enabled,
+    or Mbed TLS otherwise. :kconfig:option:`CONFIG_PSA_CRYPTO_PROVIDER_TFM` is set in the former
+    case while :kconfig:option:`CONFIG_PSA_CRYPTO_PROVIDER_MBEDTLS` is set in the latter.
+    :kconfig:option:`CONFIG_PSA_CRYPTO_PROVIDER_CUSTOM` is also added to allow end users to
+    provide a custom solution.
 
 * Secure storage
 
