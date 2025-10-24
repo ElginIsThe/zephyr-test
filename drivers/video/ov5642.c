@@ -43,7 +43,7 @@ LOG_MODULE_REGISTER(video_ov5642, CONFIG_VIDEO_LOG_LEVEL);
 #define SYS_CTRL0_SW_RST   0x82
 
 #define IO_MIPI_CTRL00_REG       0x300e
-#define IO_MIPI_CTRL00_CCI 	 OV5642_REG8(IO_MIPI_CTRL00_REG)
+#define IO_MIPI_CTRL00_CCI       OV5642_REG8(IO_MIPI_CTRL00_REG)
 #define IO_MIPI_CTRL00_DVP_MODE  0x08
 #define PCLK_CLOCK_SEL_REG       0x3103
 
@@ -82,8 +82,6 @@ LOG_MODULE_REGISTER(video_ov5642, CONFIG_VIDEO_LOG_LEVEL);
 #define SDE_CTRL10_CCI  OV5642_REG8(SDE_CTRL10_REG)
 
 #define PI 3.141592654
-
-#define ABS(a, b) (a > b ? a - b : b - a)
 
 enum ov5642_frame_rate {
 	OV5642_15_FPS = 15,
@@ -463,13 +461,13 @@ static const struct ov5642_mode_config dvp_modes[] = {
 	},
 };
 
-#define OV5642_VIDEO_FORMAT_CAP(width, height, format)						\
-	{.pixelformat = (format),								\
-	.width_min = (width),									\
-	.width_max = (width),									\
-	.height_min = (height),									\
-	.height_max = (height),									\
-	.width_step = 0,									\
+#define OV5642_VIDEO_FORMAT_CAP(width, height, format)				\
+	{.pixelformat = (format),						\
+	.width_min = (width),							\
+	.width_max = (width),							\
+	.height_min = (height),							\
+	.height_max = (height),							\
+	.width_step = 0,							\
 	.height_step = 0}
 
 static const struct video_format_cap dvp_fmts[] = {
@@ -506,7 +504,7 @@ static int ov5642_set_fmt(const struct device *dev, struct video_format *fmt)
 	drv_data->fmt = *fmt;
 
 	ret = video_write_cci_multiregs16(&cfg->i2c, modes[i].res_params,
-									  modes[i].array_size_res_params);
+					  modes[i].array_size_res_params);
 	if (ret) {
 		LOG_ERR("Unable to set resolution parameters");
 		return ret;
@@ -518,7 +516,7 @@ static int ov5642_set_fmt(const struct device *dev, struct video_format *fmt)
 }
 
 static int ov5642_set_stream(const struct device *dev, bool enable,
-			     			 enum video_buf_type type)
+			     enum video_buf_type type)
 {
 	const struct ov5642_config *cfg = dev->config;
 	uint8_t val = enable ? SYS_CTRL0_SW_PWUP : SYS_CTRL0_SW_PWDN;
@@ -817,7 +815,7 @@ static int ov5642_init(const struct device *dev)
 #if DT_ANY_INST_HAS_PROP_STATUS_OKAY(powerdown_gpios)
 	if (cfg->powerdown_gpio.port != NULL && !gpio_is_ready_dt(&cfg->powerdown_gpio)) {
 		LOG_ERR("%s: device %s is not ready", dev->name,
-				cfg->powerdown_gpio.port->name);
+			cfg->powerdown_gpio.port->name);
 		return -ENODEV;
 	}
 #endif
@@ -849,6 +847,8 @@ static int ov5642_init(const struct device *dev)
 		return ret;
 	}
 
+	chip_id = tmp;
+
 	if (chip_id != CHIP_ID_VAL) {
 		LOG_ERR("Wrong chip ID: %04x (expected %04x)", chip_id, CHIP_ID_VAL);
 		return -ENODEV;
@@ -858,7 +858,7 @@ static int ov5642_init(const struct device *dev)
 
 	/* Initialize register values */
 	ret = video_write_cci_multiregs16(&cfg->i2c, init_params_common,
-			ARRAY_SIZE(init_params_common));
+					  ARRAY_SIZE(init_params_common));
 	if (ret) {
 		LOG_ERR("Unable to initialize the sensor");
 		return ret;
@@ -867,7 +867,7 @@ static int ov5642_init(const struct device *dev)
 	/* Explicitly set DVP mode if bus_type is not CSI2 */
 	if (cfg->bus_type == VIDEO_BUS_TYPE_PARALLEL) {
 		ret = video_write_cci_reg(&cfg->i2c, IO_MIPI_CTRL00_CCI,
-								  IO_MIPI_CTRL00_DVP_MODE);
+					  IO_MIPI_CTRL00_DVP_MODE);
 		if (ret) {
 			LOG_ERR("Failed to configure DVP mode");
 			return ret;
@@ -882,27 +882,27 @@ static int ov5642_init(const struct device *dev)
 }
 
 #if DT_ANY_INST_HAS_PROP_STATUS_OKAY(powerdown_gpios)
-#define OV5642_GET_POWERDOWN_GPIO(n)								\
+#define OV5642_GET_POWERDOWN_GPIO(n)						\
 	.powerdown_gpio = GPIO_DT_SPEC_INST_GET_OR(n, powerdown_gpios, {0}),
 #else
 #define OV5642_GET_POWERDOWN_GPIO(n)
 #endif
 
-#define OV5642_INIT(n)										\
-	static struct ov5642_data ov5642_data_##n;						\
-												\
-	static const struct ov5642_config ov5642_cfg_##n = {					\
-		.i2c = I2C_DT_SPEC_INST_GET(n),							\
-		.bus_type = DT_PROP_OR(DT_CHILD(DT_INST_CHILD(n, port),				\
-					endpoint), bus_type,					\
-					VIDEO_BUS_TYPE_PARALLEL),				\
-	};											\
-												\
-	DEVICE_DT_INST_DEFINE(n, &ov5642_init, NULL, &ov5642_data_##n,				\
-			&ov5642_cfg_##n,							\
-			POST_KERNEL, CONFIG_VIDEO_INIT_PRIORITY,				\
-			&ov5642_driver_api);							\
-												\
+#define OV5642_INIT(n)								\
+	static struct ov5642_data ov5642_data_##n;				\
+										\
+	static const struct ov5642_config ov5642_cfg_##n = {			\
+		.i2c = I2C_DT_SPEC_INST_GET(n),					\
+		.bus_type = DT_PROP_OR(DT_CHILD(DT_INST_CHILD(n, port),		\
+					endpoint), bus_type,			\
+					VIDEO_BUS_TYPE_PARALLEL),		\
+	};									\
+										\
+	DEVICE_DT_INST_DEFINE(n, &ov5642_init, NULL, &ov5642_data_##n,		\
+			&ov5642_cfg_##n,					\
+			POST_KERNEL, CONFIG_VIDEO_INIT_PRIORITY,		\
+			&ov5642_driver_api);					\
+										\
 			VIDEO_DEVICE_DEFINE(ov5642_##n, DEVICE_DT_INST_GET(n), NULL);
 
 DT_INST_FOREACH_STATUS_OKAY(OV5642_INIT)
